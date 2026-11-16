@@ -4,6 +4,10 @@
 
 Explore COROS MCP updates.
 
+### 2026-11-16
+
+- Added an “in progress” indicator for ongoing activities and improved FIT file retrieval messages.
+
 ### 2026-10-29
 
 - Use AI to import GPX and KML route files into COROS. Once imported, view them in the COROS app and sync them to your watch for navigation.
