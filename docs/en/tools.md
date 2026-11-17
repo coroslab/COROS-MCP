@@ -52,7 +52,7 @@ Sport Records — 2026-09-19 to 2026-10-18 (1 records)
 
 ### `getActivityDetail`
 
-View detailed data for one completed activity.
+View detailed data for an activity, including data uploaded so far for an activity in progress.
 
 **Main parameters**
 
@@ -77,6 +77,7 @@ Calories: 372 kcal
 
 **Limits and notes**
 
+- For an activity in progress, the following message appears below the detail title: `Status: in progress. Metrics reflect data uploaded so far and will change when the activity ends.`
 - The activity identifier and sport code must come from the same record. Available metrics depend on the device, sport, and recorded data.
 
 <a id="queryactivitylapdata"></a>
@@ -134,6 +135,7 @@ Query the recorded laps or segments of an activity.
 
 **Limits and notes**
 
+- For an activity in progress, the returned JSON includes a top-level `activityStatus` field with the message: `Status: in progress. Metrics reflect data uploaded so far and will change when the activity ends.` This status applies to the entire activity.
 - Use `queryCustomActivityLapData` for a custom time segment such as the last 5 minutes.
 
 <a id="querycustomactivitylapdata"></a>
@@ -177,6 +179,7 @@ Download FIT files for one or more activities for analysis in clients that can r
 
 **Limits and notes**
 
+- If an activity is still in progress and its FIT file cannot be generated, the tool returns: `This activity is still in progress; the FIT file is available after it ends.` Request the file again after the activity ends.
 - When `labelId` is supplied, query that activity and also provide `sportType`; otherwise query by date range.
 - Each call returns 5 files by default, up to 10. File downloads and download links share a quota of 50 files per platform user within a 24-hour window.
 - Available file contents depend on the device, sport, and recorded data.
@@ -202,6 +205,7 @@ Get original FIT file download links when the client cannot receive FIT files di
 
 **Limits and notes**
 
+- If an activity is still in progress and its FIT file cannot be generated, the tool returns: `This activity is still in progress; the FIT file is available after it ends.` Request the file again after the activity ends.
 - When `labelId` is supplied, query that activity and also provide `sportType`; otherwise query by date range.
 - Each call returns 5 files by default, up to 10. File downloads and download links share a quota of 50 files per platform user within a 24-hour window.
 - Available file contents depend on the device, sport, and recorded data.

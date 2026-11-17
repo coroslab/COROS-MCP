@@ -52,7 +52,7 @@ Sport Records — 2026-09-19 to 2026-10-18 (1 records)
 
 ### 查询单次运动详情 · `getActivityDetail`
 
-查看一条已完成运动的详细数据。
+查看一条运动记录的详细数据，包括进行中的运动已上传的数据。
 
 **主要参数**
 
@@ -77,6 +77,7 @@ Calories: 372 kcal
 
 **限制与提示**
 
+- 运动进行中时，在详情标题下增加提示：`Status: in progress. Metrics reflect data uploaded so far and will change when the activity ends.`，表示当前指标来自已上传的数据，运动结束后仍会变化。
 - 活动标识和运动类型须来自同一条记录；可用指标随设备、运动类型和实际记录内容而变化。
 
 <a id="queryactivitylapdata"></a>
@@ -134,6 +135,7 @@ Calories: 372 kcal
 
 **限制与提示**
 
+- 运动进行中时，返回 JSON 的顶层增加 `activityStatus` 字段，内容为：`Status: in progress. Metrics reflect data uploaded so far and will change when the activity ends.`，表示整场运动尚未结束，当前数据仍可能变化。
 - “最后 5 分钟”等自定义时间段请使用 `queryCustomActivityLapData`。
 
 <a id="querycustomactivitylapdata"></a>
@@ -177,6 +179,7 @@ Calories: 372 kcal
 
 **限制与提示**
 
+- 运动尚未结束、无法生成 FIT 文件时，返回提示：`This activity is still in progress; the FIT file is available after it ends.`，请在运动结束后再获取。
 - 提供 `labelId` 时查询单次运动，同时须提供 `sportType`；否则按日期范围查询。
 - 每次默认返回 5 个文件，最多 10 个。文件下载和下载链接共用额度：每位平台用户在 24 小时窗口内最多获取 50 个文件。
 - 文件中的数据项目取决于设备、运动类型和记录内容。
@@ -202,6 +205,7 @@ Calories: 372 kcal
 
 **限制与提示**
 
+- 运动尚未结束、无法生成 FIT 文件时，返回提示：`This activity is still in progress; the FIT file is available after it ends.`，请在运动结束后再获取。
 - 提供 `labelId` 时查询单次运动，同时须提供 `sportType`；否则按日期范围查询。
 - 每次默认返回 5 个文件，最多 10 个。文件下载和下载链接共用额度：每位平台用户在 24 小时窗口内最多获取 50 个文件。
 - 文件中的数据项目取决于设备、运动类型和记录内容。
