@@ -4,6 +4,24 @@
 
 Explore COROS MCP updates.
 
+### 2026-12-17
+
+- Added support for importing FIT activity files individually or in bulk via ZIP archives.
+- Added support for viewing saved routes and downloading GPX files.
+- Added support for viewing saved map markers and markers recorded during activities.
+- Added support for querying running and cycling personal records.
+- Added support for logging body weight and viewing weight history.
+- Added support for viewing all-day heart rate trends and detailed sleep stages.
+- Added support for viewing historical fitness metrics and recovery status.
+- Expanded activity details to include associated gear, weather, recovery heart rate, climbing routes, and more.
+- Added support for viewing checkpoint splits.
+- Added support for submitting feedback and product suggestions to COROS through AI.
+- Improved several tools and fixed some known issues.
+
+> **Coming Soon**
+>
+> We plan to introduce MCP Events in January 2027, along with the ability to create and sync strength workouts to COROS.
+
 ### 2026-11-16
 
 - Added an “in progress” indicator for ongoing activities and improved FIT file retrieval messages.
