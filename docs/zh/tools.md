@@ -4,7 +4,7 @@
 
 本文介绍 COROS MCP 各工具的用途、主要参数、返回内容和使用限制。
 
-[运动记录与分析](#activities) | [身体状态与恢复](#health) | [训练计划与课程](#training) | [路线](#routes) | [个人资料与设备](#profile)
+[运动记录与分析](#activities) | [身体状态与恢复](#health) | [训练计划与课程](#training) | [路线与地图标记](#routes) | [个人资料与设备](#profile) | [意见反馈](#feedback)
 
 <a id="activities"></a>
 
@@ -31,7 +31,7 @@
 | `locationKeyword` | string | 可选 | 地点关键字。 |
 | `limit` | integer | 可选 | 最多返回条数；默认 20。 |
 
-**返回内容：** 符合条件的运动记录，包括日期、运动类型、地点、距离、时长、配速或速度，以及供后续详情查询使用的活动标识和起止时间。
+**返回内容：** 符合条件的运动记录，包括日期、运动类型、地点、距离、时长、配速或速度，以及供后续详情查询使用的活动标识（`labelId`）、运动类型编码（`sportType`）和起止时间戳（`startTimestamp`、`endTimestamp`）。
 
 **返回示例**
 
@@ -48,20 +48,22 @@ Sport Records — 2026-09-19 to 2026-10-18 (1 records)
 - 默认范围为最近 7 天。需要更早的记录时，应明确指定日期。
 - `limit` 控制本次返回条数；返回条数不等于历史记录总数。运动类型须使用数字编码，不能直接传运动名称。
 
+<a id="查询单次运动详情--getactivitydetail"></a>
 <a id="getactivitydetail"></a>
+<a id="queryactivitysummary"></a>
 
-### 查询单次运动详情 · `getActivityDetail`
+### 查询运动概要 · `queryActivitySummary`
 
-查看一条运动记录的详细数据，包括进行中的运动已上传的数据。
+查看一次运动的整体表现。
 
 **主要参数**
 
 | 参数 | 类型 | 要求 | 说明 |
 |---|---|---|---|
-| `labelId` | string | 必填 | 活动标识，由运动记录查询结果取得。 |
-| `sportType` | integer | 必填 | 该活动对应的运动类型编码，使用查询结果中的值。 |
+| `labelId` | string | 必填 | 活动标识，取自 `querySportRecords` 的查询结果。 |
+| `sportType` | integer | 必填 | 同一条运动记录的运动类型编码。 |
 
-**返回内容：** 该次运动可用的心率、配速或速度、海拔、步频等详细数据。
+**返回内容：** 运动时长、距离、心率、配速或速度、海拔和步频等汇总指标。可用指标因运动类型和设备而异。
 
 **返回示例**
 
@@ -77,23 +79,47 @@ Calories: 372 kcal
 
 **限制与提示**
 
-- 运动进行中时，在详情标题下增加提示：`Status: in progress. Metrics reflect data uploaded so far and will change when the activity ends.`，表示当前指标来自已上传的数据，运动结束后仍会变化。
-- 活动标识和运动类型须来自同一条记录；可用指标随设备、运动类型和实际记录内容而变化。
+- 运动尚未结束时，已上传的指标仍可能变化。
 
-<a id="queryactivitylapdata"></a>
+<a id="queryactivitydetail"></a>
 
-### 查询默认分圈或分段 · `queryActivityLapData`
+### 查询运动详情 · `queryActivityDetail`
 
-查询活动已有的分圈、分段数据。
+了解运动时的环境、所用装备及运动后的心率变化。
 
 **主要参数**
 
 | 参数 | 类型 | 要求 | 说明 |
 |---|---|---|---|
-| `labelId` | string | 必填 | 活动标识，由运动记录查询结果取得。 |
-| `sportType` | integer | 必填 | 该活动对应的运动类型编码，使用查询结果中的值。 |
+| `labelId` | string | 必填 | 活动标识，取自 `querySportRecords` 的查询结果。 |
+| `sportType` | integer | 必填 | 同一条运动记录的运动类型编码。 |
 
-**返回内容：** JSON 格式的指标字段说明及分圈或分段数据，可包含圈数、距离、单圈和累计时间、配速或速度、平均和最大心率、步频、步幅、累计上升和下降、卡路里等。实际指标随运动类型和记录内容变化。
+**返回内容：** 记录设备、配件、关联装备、天气、逐秒恢复心率和攀岩线路等信息，具体取决于实际记录。组合运动按子项目分别展示。
+
+**限制与提示**
+
+- 运动尚未结束时，结果会标注“进行中”，仅包含已上传的数据。
+- 查看整场运动的平均心率、配速等指标，请使用 [`queryActivitySummary`](#queryactivitysummary)。
+
+<a id="查询默认分圈或分段--queryactivitylapdata"></a>
+<a id="queryactivitylapdata"></a>
+
+### 查询分圈与 CP 点分段 · `queryActivityLapData`
+
+查看运动中记录的分圈，或仅查看检查点（CP）分段。
+
+**主要参数**
+
+| 参数 | 类型 | 要求 | 说明 |
+|---|---|---|---|
+| `labelId` | string | 必填 | 活动标识，取自 `querySportRecords` 的查询结果。 |
+| `sportType` | integer | 必填 | 同一条运动记录的运动类型编码。 |
+| `lapKind` | string | 可选 | 默认 `all` 返回所有分圈。`cp` 仅返回 CP 点分段。 |
+
+**返回内容：**
+
+- `all` 返回 JSON，包含指标说明、分圈数据及可用的全程汇总。每圈可包含圈号、距离、用时、配速或速度、平均和最大心率、步频、步幅、功率、爬升和下降等。
+- `cp` 返回文本，按 CP1、CP2 等顺序列出分段，保留原始圈号、已记录的检查点名称和可用指标。
 
 **返回示例**
 
@@ -135,8 +161,10 @@ Calories: 372 kcal
 
 **限制与提示**
 
-- 运动进行中时，返回 JSON 的顶层增加 `activityStatus` 字段，内容为：`Status: in progress. Metrics reflect data uploaded so far and will change when the activity ends.`，表示整场运动尚未结束，当前数据仍可能变化。
-- “最后 5 分钟”等自定义时间段请使用 `queryCustomActivityLapData`。
+- 示例中的 `distance` 为 100,000 厘米（1 公里）。`time` 是单圈用时，`totalLength` 是累计用时，单位均为秒。第一圈的两项数值相同。
+- 分圈以设备记录为准，每圈不一定是 1 公里。汇总时应避免重复计算重叠分组或全程合计。
+- 运动进行中时，`all` 的结果会包含 `activityStatus`。
+- 查询最后 5 分钟等自定义时间段，请使用 [`queryCustomActivityLapData`](#querycustomactivitylapdata)。
 
 <a id="querycustomactivitylapdata"></a>
 
@@ -157,7 +185,63 @@ Calories: 372 kcal
 
 **限制与提示**
 
-- 时间戳单位为秒，不能使用毫秒；所选时段必须位于该次运动的起止范围内。
+- 时间戳单位为秒，不能使用毫秒；结束时间须晚于开始时间，且所选时段必须位于该次运动的起止范围内。
+
+<a id="queryactivitymarkers"></a>
+
+### 查询运动标记点 · `queryActivityMarkers`
+
+查看某次运动过程中记录的标记点。
+
+**主要参数**
+
+| 参数 | 类型 | 要求 | 说明 |
+|---|---|---|---|
+| `labelId` | string | 必填 | 活动标识，取自 `querySportRecords` 的查询结果。 |
+
+**返回内容：** 标记时间、名称、类型、位置、经纬度、海拔、备注及所属运动分段等。标记时间按 COROS 账号时区显示。
+
+**限制与提示**
+
+- 查询地图上保存的标记点，请使用 [`queryMapMarkers`](#querymapmarkers)。
+
+<a id="querypersonalrecords"></a>
+
+### 查询个人纪录 · `queryPersonalRecords`
+
+查看跑步或骑行的个人最佳成绩。
+
+**主要参数**
+
+| 参数 | 类型 | 要求 | 说明 |
+|---|---|---|---|
+| `sport` | string | 必填 | `run` 表示跑步，`cycle` 表示骑行。 |
+
+**返回内容：** 各距离的最佳用时、最长距离、最大爬升以及相应的日期和可用的活动标识。骑行还可返回不同持续时间的功率纪录。
+
+<a id="uploadactivityfile"></a>
+
+### 导入运动记录 · `uploadActivityFile`
+
+导入单个 FIT 文件或包含多个 FIT 文件的 ZIP 压缩包，也可查询导入进度。
+
+**主要参数**
+
+| 参数 | 类型 | 要求 | 说明 |
+|---|---|---|---|
+| `fileUrl` | string | 条件必填 | 可公开访问的 HTTPS 文件链接，文件最大 100 MB。与 `fileContentBase64` 二选一。 |
+| `fileContentBase64` | string | 条件必填 | 文件的完整 Base64 编码，解码后最大 1 MB。与 `fileUrl` 二选一。 |
+| `fileName` | string | 可选 | 含 `.fit` 或 `.zip` 扩展名的文件名。省略时根据链接或文件内容确定。 |
+| `importId` | string | 条件必填 | 查询进度时仅传此项，值取自导入结果。 |
+
+**返回内容：** 文件受理后返回 `importId` 和处理状态。查询进度时，还可查看文件总数、已处理数、成功数、失败数和预计剩余时间。
+
+**限制与提示**
+
+- 文件在后台导入，请等待上一次导入完成后再上传。如达到上传次数上限，请按返回的提示稍后重试。
+- 通过链接导入时，文件下载限时 60 秒，最多允许 3 次重定向。
+- ZIP 内仅支持 FIT 文件，最多 2,000 个，解压后总大小上限为 2 GB。
+- 重新导入已有或已删除的运动会恢复原记录，不会生成重复记录。
 
 <a id="downloadactivityfitfiles"></a>
 
@@ -179,11 +263,10 @@ Calories: 372 kcal
 
 **限制与提示**
 
-- 运动尚未结束、无法生成 FIT 文件时，返回提示：`This activity is still in progress; the FIT file is available after it ends.`，请在运动结束后再获取。
-- 提供 `labelId` 时查询单次运动，同时须提供 `sportType`；否则按日期范围查询。
-- 每次默认返回 5 个文件，最多 10 个。文件下载和下载链接共用额度：每位平台用户在 24 小时窗口内最多获取 50 个文件。
-- 文件中的数据项目取决于设备、运动类型和记录内容。
-- 如果 AI 客户端无法接收文件，可改用 `queryActivityFitFileDownloadUrls` 获取下载链接。
+- 请在运动结束并同步后，按用户明确要求或经用户同意导出 FIT 文件。
+- 文件和下载链接共用额度，每位平台用户在 24 小时内最多获取 50 个文件。
+- 可用数据和采样间隔取决于实际记录。
+- 如果 AI 客户端无法接收文件，可改用 [`queryActivityFitFileDownloadUrls`](#queryactivityfitfiledownloadurls) 获取下载链接。
 
 <a id="queryactivityfitfiledownloadurls"></a>
 
@@ -205,32 +288,88 @@ Calories: 372 kcal
 
 **限制与提示**
 
-- 运动尚未结束、无法生成 FIT 文件时，返回提示：`This activity is still in progress; the FIT file is available after it ends.`，请在运动结束后再获取。
-- 提供 `labelId` 时查询单次运动，同时须提供 `sportType`；否则按日期范围查询。
-- 每次默认返回 5 个文件，最多 10 个。文件下载和下载链接共用额度：每位平台用户在 24 小时窗口内最多获取 50 个文件。
-- 文件中的数据项目取决于设备、运动类型和记录内容。
+- 请在运动结束并同步后，按用户明确要求或经用户同意导出 FIT 文件。
+- 文件和下载链接共用额度，每位平台用户在 24 小时内最多获取 50 个文件。
+- 可用数据和采样间隔取决于实际记录。
 
 <a id="health"></a>
 
 ## 身体状态与恢复
 
+<a id="查询每日平均心率--queryavgheartrate"></a>
+<a id="queryavgheartrate"></a>
+<a id="查询每日静息心率--queryrestingheartrate"></a>
+<a id="queryrestingheartrate"></a>
+<a id="查询每日平均压力--querystresslevel"></a>
+<a id="querystresslevel"></a>
+<a id="查询每日健康总览--querydailyhealthdata"></a>
 <a id="querydailyhealthdata"></a>
 
-### 查询每日健康总览 · `queryDailyHealthData`
+### 查询每日健康数据与体重记录 · `queryDailyHealthData`
 
-查询最近数天的每日整体健康数据。
+查看每日健康概览，或按指标查询一段时间内的变化。
 
 **主要参数**
 
 | 参数 | 类型 | 要求 | 说明 |
 |---|---|---|---|
-| `days` | integer | 可选 | 最近查询天数；默认 7。 |
+| `startDate` | string | 可选 | 开始日期，格式 yyyyMMdd。仅提供一个日期时查询当天。 |
+| `endDate` | string | 可选 | 结束日期，格式 yyyyMMdd。指定日期时优先于 `days`。 |
+| `days` | integer | 可选 | 最近天数，默认 7 天。查询体重时默认 30 天。 |
+| `metrics` | string | 可选 | 每次选择一项。默认 `all` 汇总心率、压力、睡眠和步数，体重需单独选择 `weight`。 |
 
-**返回内容：** 近期每日步数、卡路里、压力、睡眠等汇总，以及总览中的心率信息。
+**返回内容：**
+
+- `heartRate` 返回每日平均、最低和最高心率，以及当天测得的静息心率。
+- `stress` 返回平均压力和四个压力等级的持续时间。
+- `sleep` 返回睡眠概况，按起床日归属。
+- `steps` 返回步数、消耗的卡路里和运动时长。
+- `weight` 按日期从新到旧返回体重记录，单位为千克。
 
 **限制与提示**
 
-- 仅查询平均心率或静息心率时，分别使用对应的心率工具。睡眠记录按 COROS 账号时区的起床日归属。
+- 日期按 COROS 账号时区计算。体重记录每次最多查询 366 天，含起止日。
+
+<a id="saveweight"></a>
+
+### 记录体重 · `saveWeight`
+
+在 COROS 中记录某天的体重。当天已有记录时，新值会覆盖原值。
+
+**主要参数**
+
+| 参数 | 类型 | 要求 | 说明 |
+|---|---|---|---|
+| `happenDay` | string | 必填 | 记录日期，格式 yyyyMMdd。按 COROS 账号时区计算，不能晚于今天。 |
+| `weightKg` | number | 必填 | 体重，范围为 20–300 千克。以磅计量时需先换算为千克。 |
+
+**返回内容：** 保存并核实后的日期和体重。若提示无法确认，请在 COROS App 中查看当天的记录。
+
+**限制与提示**
+
+- 若这条记录是最新一条，且更新时间晚于个人资料中的体重记录，COROS 会同步更新个人资料。
+
+<a id="queryheartratetimeseries"></a>
+
+### 查询全天心率 · `queryHeartRateTimeSeries`
+
+查看一天内的心率变化，包括运动期间的心率。
+
+**主要参数**
+
+| 参数 | 类型 | 要求 | 说明 |
+|---|---|---|---|
+| `startDate` | string | 可选 | 开始日期，格式 yyyyMMdd。仅提供一个日期时查询当天。 |
+| `endDate` | string | 可选 | 结束日期，格式 yyyyMMdd。指定日期时优先于 `days`。 |
+| `days` | integer | 可选 | 未指定日期时查询的最近天数，默认 1 天。 |
+| `cursor` | string | 可选 | 翻页时原样传入上次返回的 `Next cursor`，优先于日期和 `days`。 |
+
+**返回内容：** 每小时一行，按分钟排列。某分钟内有运动心率数据时，显示该分钟运动心率的平均值，四舍五入取整。其余分钟保留日常心率的原始采样值。
+
+**限制与提示**
+
+- `-` 表示没有采样，`/` 分隔同一分钟内的多个读数，`+` 后的数字表示距该分钟开始时经过的秒数。
+- 默认查询 COROS 账号时区的今天，每页返回一天。查看每日平均心率请使用 [`queryDailyHealthData`](#querydailyhealthdata) 的 `heartRate` 选项。
 
 <a id="querysleepoverview"></a>
 
@@ -246,7 +385,7 @@ Calories: 372 kcal
 | `endDate` | string | 可选 | 结束日期，格式 yyyyMMdd；省略时取 startDate；两日期均省略时按 days 查询。 |
 | `days` | integer | 可选 | 最近查询天数；默认 7。 |
 
-**返回内容：** 睡眠评分、主睡眠时长、睡眠阶段、清醒情况、睡眠起止时间及小睡信息。
+**返回内容：** 睡眠评分、主睡眠起止时间和时长、各睡眠阶段占比、清醒情况及小睡信息。查看每个阶段的起止时间，请使用 [`querySleepStages`](#querysleepstages)。
 
 **返回示例**
 
@@ -270,6 +409,27 @@ Naps Total: 0 min
 - 日期按 COROS 账号时区的起床日计算：“昨晚”对应今天。用户明确指定的日期与 App 中该日期保持一致。
 - 指定日期优先于 `days`；仅提供一个日期时查询当天。全天睡眠包含小睡。
 
+<a id="querysleepstages"></a>
+
+### 查询睡眠分期 · `querySleepStages`
+
+查看主睡眠和小睡期间各个睡眠阶段的起止时间。
+
+**主要参数**
+
+| 参数 | 类型 | 要求 | 说明 |
+|---|---|---|---|
+| `startDate` | string | 可选 | 开始日期，格式 yyyyMMdd。仅提供一个日期时查询当天。 |
+| `endDate` | string | 可选 | 结束日期，格式 yyyyMMdd。指定日期时优先于 `days`。 |
+| `days` | integer | 可选 | 未指定日期时查询的最近天数，默认 1 天。 |
+| `cursor` | string | 可选 | 翻页时原样传入上次返回的 `Next cursor`，优先于日期和 `days`。 |
+
+**返回内容：** 每个区间的起止时间、时长及睡眠阶段。手动记录的区间会额外标注。阶段包括清醒（`awake`）、浅睡（`light`）、深睡（`deep`）和快速眼动（`rem`），也可能出现 `off`、`active` 或 `unclear`。
+
+**限制与提示**
+
+- 按 COROS 账号时区的起床日查询，昨晚的睡眠归在今天。每页最多覆盖 7 个起床日。
+
 <a id="querysleephrv"></a>
 
 ### 查询睡眠 HRV · `querySleepHrv`
@@ -291,83 +451,26 @@ Naps Total: 0 min
 - 按最近天数查询时最多 7 天；指定日期优先于 `days`。
 - 日期按 COROS 账号时区的起床日计算，“昨晚”对应今天。日均值和评价以返回的 COROS 评估为准。
 
-<a id="queryavgheartrate"></a>
-
-### 查询每日平均心率 · `queryAvgHeartRate`
-
-查询每日平均心率及变化趋势。
-
-**主要参数**
-
-| 参数 | 类型 | 要求 | 说明 |
-|---|---|---|---|
-| `startDate` | string | 可选 | 开始日期，格式 yyyyMMdd；仅提供 endDate 时查询该日。 |
-| `endDate` | string | 可选 | 结束日期，格式 yyyyMMdd；省略时取 startDate；两日期均省略时按 days 查询。 |
-| `days` | integer | 可选 | 最近查询天数；默认 7。 |
-
-**返回内容：** 查询范围内各日的平均心率，单位为 bpm。
-
-**限制与提示**
-
-- 指定日期优先于 `days`；仅提供一个日期时查询当天。日期按 COROS 账号时区计算。
-
-<a id="queryrestingheartrate"></a>
-
-### 查询每日静息心率 · `queryRestingHeartRate`
-
-查询最近数天的静息心率。
-
-**主要参数**
-
-| 参数 | 类型 | 要求 | 说明 |
-|---|---|---|---|
-| `days` | integer | 可选 | 最近查询天数；默认 7。 |
-
-**返回内容：** 近期各日的静息心率，单位为 bpm。
-
-**限制与提示**
-
-- 按最近天数查询，暂不支持指定起止日期。
-
-<a id="querystresslevel"></a>
-
-### 查询每日平均压力 · `queryStressLevel`
-
-查询每日平均压力趋势。
-
-**主要参数**
-
-| 参数 | 类型 | 要求 | 说明 |
-|---|---|---|---|
-| `days` | integer | 可选 | 最近查询天数；默认 7。 |
-
-**返回内容：** 近期各日的平均压力值。
-
-**限制与提示**
-
-- 本工具返回每日平均值；查看一天内的变化请使用 `queryStressTimeSeries`。
-
 <a id="queryhealthchecktimeseries"></a>
 
 ### 查询健康快测数据 · `queryHealthCheckTimeSeries`
 
-查询最近一次可用的完整健康快测。
+查看指定时段内的所有完整健康快测记录，包括同一天的多次测量。
 
 **主要参数**
 
 | 参数 | 类型 | 要求 | 说明 |
 |---|---|---|---|
-| `startDate` | string | 可选 | 开始日期，格式 yyyyMMdd；仅提供 endDate 时查询该日。 |
-| `endDate` | string | 可选 | 结束日期，格式 yyyyMMdd；省略时取 startDate；两日期均省略时按 days 查询。 |
-| `days` | integer | 可选 | 最近查询天数；默认 7，最多 7 天。指定日期时此参数不生效。 |
+| `startDate` | string | 可选 | 开始日期，格式 yyyyMMdd。仅提供一个日期时查询当天。 |
+| `endDate` | string | 可选 | 结束日期，格式 yyyyMMdd。指定日期时优先于 `days`。 |
+| `days` | integer | 可选 | 最近查询天数，默认 7 天，最多 7 天。 |
 
-**返回内容：** 最近一次完整快测的测量时间，以及可用的心率、HRV、压力、呼吸率和血氧等数据。
+**返回内容：** 每次快测的测量时间及心率、心率变异性（HRV）、压力、呼吸频率和血氧饱和度等数据。
 
 **限制与提示**
 
-- 按最近天数查询时最多 7 天；指定日期优先于 `days`。
-- 单次返回最近一次完整快测，而非全部快测记录；测量时间以结果中标注的日期为准。
-- 按最近天数查询时，若范围内没有完整记录，可能返回更早的最近一次完整快测，并在结果中注明。指定日期查询仅返回所选范围内的数据。
+- 指定日期时仅返回范围内的快测，按 COROS 账号时区计算，含起止日最多 31 天。
+- 按最近天数查询时，若期间没有完整快测，可能返回最近一次完整的历史快测，并标明实际测量日期。
 
 <a id="querystresstimeseries"></a>
 
@@ -389,22 +492,6 @@ Naps Total: 0 min
 
 - 无论按日期还是最近天数查询，每次最多覆盖 7 天；指定日期优先于 `days`。
 
-<a id="queryrecoverystatus"></a>
-
-### 查询当前恢复状态 · `queryRecoveryStatus`
-
-查询当前恢复程度。
-
-**主要参数**
-
-无需参数。
-
-**返回内容：** 当前恢复百分比、恢复等级及预计完全恢复时间。
-
-**限制与提示**
-
-- 仅返回当前状态，暂不提供历史恢复曲线。
-
 <a id="querymenstruationcycles"></a>
 
 ### 查询生理周期 · `queryMenstruationCycles`
@@ -424,31 +511,37 @@ Naps Total: 0 min
 
 ## 训练计划与课程
 
+<a id="查询体能评估--queryfitnessassessmentoverview"></a>
 <a id="queryfitnessassessmentoverview"></a>
-
-### 查询体能评估 · `queryFitnessAssessmentOverview`
-
-查看当前体能与跑步能力评估。
-
-**主要参数**
-
-无需参数。
-
-**返回内容：** 最大摄氧量（VO2max）、跑力、阈值配速及比赛成绩预测等可用评估。
-
+<a id="查询训练负荷评估--querytrainingloadassessment"></a>
 <a id="querytrainingloadassessment"></a>
+<a id="查询当前恢复状态--queryrecoverystatus"></a>
+<a id="queryrecoverystatus"></a>
+<a id="queryevolab"></a>
 
-### 查询训练负荷评估 · `queryTrainingLoadAssessment`
+### 查询运动能力、训练负荷与恢复状态 · `queryEvoLab`
 
-了解近期训练负荷是否适当。
+查看运动能力和恢复状态的变化，了解近期训练负荷。
 
 **主要参数**
 
 | 参数 | 类型 | 要求 | 说明 |
 |---|---|---|---|
-| `days` | integer | 可选 | 最近查询天数；默认 7。 |
+| `section` | string | 可选 | `overview`（默认）查询运动能力，`recovery` 查询恢复状态，`trainingLoad` 查询训练负荷。 |
+| `startDate` | string | 可选 | 开始日期，格式 yyyyMMdd。仅提供一个日期时查询当天。 |
+| `endDate` | string | 可选 | 结束日期，格式 yyyyMMdd。指定日期时优先于 `days`。 |
+| `days` | integer | 可选 | 最近天数。`trainingLoad` 默认查询最近 7 天。 |
 
-**返回内容：** 近期训练负荷、负荷变化及相关评价。
+**返回内容：**
+
+- `overview` 返回当前最大摄氧量、跑步能力、阈值配速、阈值心率和比赛成绩预测等。查询历史时，按天返回运动能力及训练负荷指标。
+- `recovery` 返回当前恢复百分比、恢复程度和预计完全恢复时间。查询历史时，按天返回恢复百分比。
+- `trainingLoad` 返回近期训练负荷评估、短期和长期负荷及负荷比。
+
+**限制与提示**
+
+- `overview` 和 `recovery` 省略日期和 `days` 时返回当前状态。提供日期或 `days` 时查询历史，按 COROS 账号时区计算，含起止日最多 366 天。
+- `trainingLoad` 仅支持通过 `days` 选择时间范围，不能传入 `startDate` 或 `endDate`。
 
 <a id="querytrainingschedule"></a>
 
@@ -717,9 +810,29 @@ Naps Total: 0 min
 - 只修改该日期的课程，不改变课程库内容；计划内课程使用 `updateTrainingPlan`。
 - 不支持改期或移除，这些操作请在 COROS App 中完成。
 
+<a id="路线"></a>
 <a id="routes"></a>
 
-## 路线
+## 路线与地图标记
+
+<a id="queryroutes"></a>
+
+### 查询路线与下载 GPX 文件 · `queryRoutes`
+
+不传参数时列出最近保存的路线。选定路线后，传入其 `routeId` 下载 GPX 文件。
+
+**主要参数**
+
+| 参数 | 类型 | 要求 | 说明 |
+|---|---|---|---|
+| `cursor` | string / integer | 可选 | 原样传入上一页返回的 `Next cursor`，继续查询更早的路线。 |
+| `routeId` | string / integer | 可选 | 要下载的路线标识，取自路线列表。 |
+
+**返回内容：** 路线列表按从新到旧排列，包含路线名称、标识、运动类型、距离、累计上升和下降以及创建日期等。指定 `routeId` 时返回 GPX 附件和下载链接。
+
+**限制与提示**
+
+- `cursor` 和 `routeId` 不能同时使用。建议以字符串传入，避免长数字丢失精度。
 
 <a id="uploadroutefile"></a>
 
@@ -745,6 +858,24 @@ Naps Total: 0 min
 - 导入后需在 COROS App 中将路线同步至手表，本工具不直接同步手表。
 - 同一文件对应的路线仍在 App 中或正在处理时，不能重复上传；在 App 中删除原路线后可再次导入。
 - 文件大小和上传次数受限；超限时请按返回的限制提示处理。
+
+<a id="querymapmarkers"></a>
+
+### 查询地图标记点 · `queryMapMarkers`
+
+查看保存在 COROS 地图上的所有标记点，或仅查看收藏的标记点。
+
+**主要参数**
+
+| 参数 | 类型 | 要求 | 说明 |
+|---|---|---|---|
+| `favoritesOnly` | boolean | 可选 | 设为 `true` 仅返回收藏的标记点。设为 `false` 或省略时返回全部。 |
+
+**返回内容：** 标记点名称、类型、经纬度、海拔、收藏状态和创建日期等。水情标记还可包含水深、水色和水温。
+
+**限制与提示**
+
+- 查询某次运动中记录的标记点，请使用 [`queryActivityMarkers`](#queryactivitymarkers)。
 
 <a id="profile"></a>
 
@@ -773,3 +904,26 @@ Naps Total: 0 min
 无需参数。
 
 **返回内容：** 账号绑定的 COROS 设备及其名称等信息。
+
+<a id="feedback"></a>
+
+## 意见反馈
+
+<a id="submitfeedback"></a>
+
+### 提交问题反馈与产品建议 · `submitFeedback`
+
+将用户的问题反馈或产品建议提交给 COROS。
+
+**主要参数**
+
+| 参数 | 类型 | 要求 | 说明 |
+|---|---|---|---|
+| `feedbackType` | integer | 必填 | `1` 表示问题反馈，`2` 表示产品建议。 |
+| `description` | string | 必填 | 用户的反馈原文，保留原始表述。 |
+
+**返回内容：** 提交成功后返回反馈编号。COROS 团队将跟进处理。
+
+**限制与提示**
+
+- 同一账号在短时间内重复提交相同内容时，会返回原反馈编号。

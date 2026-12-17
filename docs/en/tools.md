@@ -4,7 +4,7 @@
 
 This guide describes COROS MCP tools, their main parameters, returned information, and usage limits.
 
-[Activities and analysis](#activities) | [Health and recovery](#health) | [Training plans and workouts](#training) | [Routes](#routes) | [Profile and devices](#profile)
+[Activities and analysis](#activities) | [Health and recovery](#health) | [Training plans and workouts](#training) | [Routes and map markers](#routes) | [Profile and devices](#profile) | [Feedback](#feedback)
 
 <a id="activities"></a>
 
@@ -31,7 +31,7 @@ Find activities by date, sport, distance, duration, average pace, and location f
 | `locationKeyword` | string | Optional | Location keyword. |
 | `limit` | integer | Optional | Maximum records to return; default 20. |
 
-**Returns:** Matching activities with date, sport, location, distance, duration, pace or speed, and activity identifiers and times for follow-up queries.
+**Returns:** Matching activities with date, sport, location, distance, duration, pace or speed, and the `labelId`, `sportType`, `startTimestamp`, and `endTimestamp` used for follow-up queries.
 
 **Response example**
 
@@ -49,19 +49,20 @@ Sport Records — 2026-09-19 to 2026-10-18 (1 records)
 - `limit` controls the number returned by this call, not the total number of historical activities. Sport types must be numeric codes, not sport names.
 
 <a id="getactivitydetail"></a>
+<a id="queryactivitysummary"></a>
 
-### `getActivityDetail`
+### `queryActivitySummary`
 
-View detailed data for an activity, including data uploaded so far for an activity in progress.
+Review overall performance for a single activity.
 
 **Main parameters**
 
 | Parameter | Type | Requirement | Description |
 |---|---|---|---|
-| `labelId` | string | Required | Activity identifier obtained from the activity list. |
-| `sportType` | integer | Required | Sport code for that activity; use the value returned with the activity. |
+| `labelId` | string | Required | Activity ID from `querySportRecords`. |
+| `sportType` | integer | Required | Sport code from the same activity record. |
 
-**Returns:** Available heart rate, pace or speed, elevation, cadence, and other details for the activity.
+**Returns:** Summary metrics such as workout time, distance, heart rate, pace or speed, elevation, and cadence. Available metrics vary by sport and device.
 
 **Response example**
 
@@ -77,23 +78,46 @@ Calories: 372 kcal
 
 **Limits and notes**
 
-- For an activity in progress, the following message appears below the detail title: `Status: in progress. Metrics reflect data uploaded so far and will change when the activity ends.`
-- The activity identifier and sport code must come from the same record. Available metrics depend on the device, sport, and recorded data.
+- Metrics can change while the activity is in progress.
 
-<a id="queryactivitylapdata"></a>
+<a id="queryactivitydetail"></a>
 
-### `queryActivityLapData`
+### `queryActivityDetail`
 
-Query the recorded laps or segments of an activity.
+Review the conditions and equipment for an activity and see how heart rate changed afterward.
 
 **Main parameters**
 
 | Parameter | Type | Requirement | Description |
 |---|---|---|---|
-| `labelId` | string | Required | Activity identifier obtained from the activity list. |
-| `sportType` | integer | Required | Sport code for that activity; use the value returned with the activity. |
+| `labelId` | string | Required | Activity ID from `querySportRecords`. |
+| `sportType` | integer | Required | Sport code from the same activity record. |
 
-**Returns:** JSON containing metric field labels and lap or segment data. Available metrics can include lap number, distance, lap and cumulative time, pace or speed, average and maximum heart rate, cadence, stride length, elevation gain and descent, and calories. Metrics vary by sport and recorded data.
+**Returns:** Available details include the recording device, accessories, linked gear, weather, second-by-second recovery heart rate, and climbing routes. Multisport activities are broken down by sport.
+
+**Limits and notes**
+
+- Activities in progress are marked as such. Metrics reflect the data uploaded so far.
+- For average heart rate, pace, and other overall metrics, use [`queryActivitySummary`](#queryactivitysummary).
+
+<a id="queryactivitylapdata"></a>
+
+### `queryActivityLapData`
+
+Review recorded laps for an activity or select only checkpoint (CP) splits.
+
+**Main parameters**
+
+| Parameter | Type | Requirement | Description |
+|---|---|---|---|
+| `labelId` | string | Required | Activity ID from `querySportRecords`. |
+| `sportType` | integer | Required | Sport code from the same activity record. |
+| `lapKind` | string | Optional | Use `all` (default) for all laps or `cp` for checkpoint splits only. |
+
+**Returns:**
+
+- `all` returns JSON with field descriptions, lap data, and applicable activity totals. Each lap can include its number, distance, time, pace or speed, average and maximum heart rate, cadence, stride length, power, and elevation gain and loss.
+- `cp` returns text listing CP1, CP2, and subsequent splits with the original lap numbers, recorded checkpoint names, and available metrics.
 
 **Response example**
 
@@ -135,8 +159,10 @@ Query the recorded laps or segments of an activity.
 
 **Limits and notes**
 
-- For an activity in progress, the returned JSON includes a top-level `activityStatus` field with the message: `Status: in progress. Metrics reflect data uploaded so far and will change when the activity ends.` This status applies to the entire activity.
-- Use `queryCustomActivityLapData` for a custom time segment such as the last 5 minutes.
+- In this example, `distance` is 100,000 cm (1 km). `time` is the lap time and `totalLength` is the cumulative time, both in seconds. They match on the first lap.
+- Recorded laps can vary in length. Avoid counting overlapping groups or adding the activity total to individual laps.
+- For an activity in progress, `all` includes `activityStatus`.
+- For a time window such as the last five minutes, use [`queryCustomActivityLapData`](#querycustomactivitylapdata).
 
 <a id="querycustomactivitylapdata"></a>
 
@@ -157,7 +183,63 @@ Query data for a selected time window within one activity, such as the last five
 
 **Limits and notes**
 
-- Timestamps use seconds, not milliseconds. The selected segment must stay within the activity start and end times.
+- Timestamps use seconds, not milliseconds. The end time must be later than the start time. Both must fall within the activity.
+
+<a id="queryactivitymarkers"></a>
+
+### `queryActivityMarkers`
+
+Find markers recorded during a specific activity.
+
+**Main parameters**
+
+| Parameter | Type | Requirement | Description |
+|---|---|---|---|
+| `labelId` | string | Required | Activity ID from `querySportRecords`. |
+
+**Returns:** Marker times in the COROS account time zone, names, types, locations, coordinates, elevation, notes, and associated activity legs, where available.
+
+**Limits and notes**
+
+- For markers saved on the map, use [`queryMapMarkers`](#querymapmarkers).
+
+<a id="querypersonalrecords"></a>
+
+### `queryPersonalRecords`
+
+Look up personal records for running or cycling.
+
+**Main parameters**
+
+| Parameter | Type | Requirement | Description |
+|---|---|---|---|
+| `sport` | string | Required | `run` for running or `cycle` for cycling. |
+
+**Returns:** Best times by distance, longest distance, greatest elevation gain, dates, and linked activity IDs when available. Cycling records can also include peak power over different durations.
+
+<a id="uploadactivityfile"></a>
+
+### `uploadActivityFile`
+
+Import a single FIT file or a ZIP archive of FIT files, or check an import in progress.
+
+**Main parameters**
+
+| Parameter | Type | Requirement | Description |
+|---|---|---|---|
+| `fileUrl` | string | Conditional | Public HTTPS URL for a file up to 100 MB. Supply either this or `fileContentBase64`. |
+| `fileContentBase64` | string | Conditional | Complete Base64-encoded file, up to 1 MB after decoding. Use in place of `fileUrl`. |
+| `fileName` | string | Optional | File name including `.fit` or `.zip`. If omitted, the name is based on the URL or file contents. |
+| `importId` | string | Conditional | To check progress, pass only the import ID returned when the upload was accepted. |
+
+**Returns:** An accepted upload returns an `importId` and status. Progress updates can include the total, processed, successful, and failed file counts and estimated time remaining.
+
+**Limits and notes**
+
+- Imports run in the background. Wait for the previous import to finish before uploading again. If you reach the upload limit, follow the instructions in the response before retrying.
+- For URL imports, the download must finish within 60 seconds and can follow up to 3 redirects.
+- ZIP archives must contain only FIT files, up to 2,000 files and 2 GB uncompressed.
+- Reimporting an existing or deleted activity restores the original record without creating a duplicate.
 
 <a id="downloadactivityfitfiles"></a>
 
@@ -179,11 +261,10 @@ Download FIT files for one or more activities for analysis in clients that can r
 
 **Limits and notes**
 
-- If an activity is still in progress and its FIT file cannot be generated, the tool returns: `This activity is still in progress; the FIT file is available after it ends.` Request the file again after the activity ends.
-- When `labelId` is supplied, query that activity and also provide `sportType`; otherwise query by date range.
-- Each call returns 5 files by default, up to 10. File downloads and download links share a quota of 50 files per platform user within a 24-hour window.
-- Available file contents depend on the device, sport, and recorded data.
-- If the AI client cannot receive files, use `queryActivityFitFileDownloadUrls` to get download links.
+- Export only when the user requests or agrees to it. FIT files are available after the activity ends and syncs.
+- Files and download links share a quota of 50 files per platform user in a 24-hour window.
+- Available data and sampling intervals depend on the original recording.
+- If the AI client cannot receive files, use [`queryActivityFitFileDownloadUrls`](#queryactivityfitfiledownloadurls) to get download links.
 
 <a id="queryactivityfitfiledownloadurls"></a>
 
@@ -205,32 +286,84 @@ Get original FIT file download links when the client cannot receive FIT files di
 
 **Limits and notes**
 
-- If an activity is still in progress and its FIT file cannot be generated, the tool returns: `This activity is still in progress; the FIT file is available after it ends.` Request the file again after the activity ends.
-- When `labelId` is supplied, query that activity and also provide `sportType`; otherwise query by date range.
-- Each call returns 5 files by default, up to 10. File downloads and download links share a quota of 50 files per platform user within a 24-hour window.
-- Available file contents depend on the device, sport, and recorded data.
+- Export only when the user requests or agrees to it. FIT files are available after the activity ends and syncs.
+- Files and download links share a quota of 50 files per platform user in a 24-hour window.
+- Available data and sampling intervals depend on the original recording.
 
 <a id="health"></a>
 
 ## Health and recovery
 
+<a id="queryavgheartrate"></a>
+<a id="queryrestingheartrate"></a>
+<a id="querystresslevel"></a>
 <a id="querydailyhealthdata"></a>
 
 ### `queryDailyHealthData`
 
-Query overall daily health data for recent days.
+View a daily health summary or track one metric over time.
 
 **Main parameters**
 
 | Parameter | Type | Requirement | Description |
 |---|---|---|---|
-| `days` | integer | Optional | Number of recent days to query; defaults to 7. |
+| `startDate` | string | Optional | Start date in yyyyMMdd format. A single date queries that day. |
+| `endDate` | string | Optional | End date in yyyyMMdd format. Explicit dates take priority over `days`. |
+| `days` | integer | Optional | Number of recent days. Defaults to 7, or 30 for weight history. |
+| `metrics` | string | Optional | Select one option. The default, `all`, includes heart rate, stress, sleep, and steps. Select `weight` separately for weight history. |
 
-**Returns:** Recent daily summaries of steps, calories, stress, sleep, and heart-rate information within the overview.
+**Returns:**
+
+- `heartRate` gives the daily average, minimum, and maximum heart rates and the resting heart rate measured that day.
+- `stress` gives the average stress level and time spent in each of four stress levels.
+- `sleep` summarizes sleep by wake-up date.
+- `steps` gives step counts, calories burned, and exercise time.
+- `weight` lists recorded weights in kilograms, newest first.
 
 **Limits and notes**
 
-- For average or resting heart rate alone, use the corresponding heart-rate tool. Sleep belongs to its wake-up date in the COROS account timezone.
+- Dates use the COROS account time zone. Weight queries cover up to 366 days, including both dates.
+
+<a id="saveweight"></a>
+
+### `saveWeight`
+
+Save a weight in COROS for a specific date. This replaces any existing entry for that day.
+
+**Main parameters**
+
+| Parameter | Type | Requirement | Description |
+|---|---|---|---|
+| `happenDay` | string | Required | Entry date in yyyyMMdd format. Use today or an earlier date in the COROS account time zone. |
+| `weightKg` | number | Required | Weight from 20 to 300 kg, inclusive. Convert pounds to kilograms first. |
+
+**Returns:** The date and weight after verification. If the tool cannot verify the entry, check that date in the COROS app.
+
+**Limits and notes**
+
+- Profile weight also updates if this is the latest entry and its update time is more recent than the one on your profile.
+
+<a id="queryheartratetimeseries"></a>
+
+### `queryHeartRateTimeSeries`
+
+Review heart rate throughout the day, including during activities.
+
+**Main parameters**
+
+| Parameter | Type | Requirement | Description |
+|---|---|---|---|
+| `startDate` | string | Optional | Start date in yyyyMMdd format. A single date queries that day. |
+| `endDate` | string | Optional | End date in yyyyMMdd format. Explicit dates take priority over `days`. |
+| `days` | integer | Optional | Number of recent days when dates are omitted. Defaults to 1. |
+| `cursor` | string | Optional | Copy `Next cursor` exactly to fetch the next page. It overrides dates and `days`. |
+
+**Returns:** Hourly rows with one slot per minute. Minutes with workout data show the rounded average workout heart rate. Other minutes retain the original daily readings.
+
+**Limits and notes**
+
+- `-` means no reading, `/` separates multiple readings in a minute, and `+seconds` gives the offset within that minute.
+- The default is today in the COROS account time zone. Each page covers one day. For daily averages, select `heartRate` in [`queryDailyHealthData`](#querydailyhealthdata).
 
 <a id="querysleepoverview"></a>
 
@@ -246,7 +379,7 @@ Query sleep scores, main sleep, and naps.
 | `endDate` | string | Optional | End date in yyyyMMdd format; defaults to startDate. If both dates are omitted, use days. |
 | `days` | integer | Optional | Number of recent days to query; defaults to 7. |
 
-**Returns:** Sleep score, main sleep duration, sleep stages, awake periods, sleep start and end times, and naps.
+**Returns:** Sleep score, main sleep window and duration, sleep stage percentages, time awake, and naps. For the start and end of each stage, use [`querySleepStages`](#querysleepstages).
 
 **Response example**
 
@@ -270,6 +403,27 @@ Naps Total: 0 min
 - Dates are wake-up dates in the COROS account timezone: last night corresponds to today. An explicitly requested date matches that date in the app.
 - Explicit dates take priority over `days`. A single date queries that day. Daily sleep includes naps.
 
+<a id="querysleepstages"></a>
+
+### `querySleepStages`
+
+See when each sleep stage starts and ends during main sleep and naps.
+
+**Main parameters**
+
+| Parameter | Type | Requirement | Description |
+|---|---|---|---|
+| `startDate` | string | Optional | Start date in yyyyMMdd format. A single date queries that day. |
+| `endDate` | string | Optional | End date in yyyyMMdd format. Explicit dates take priority over `days`. |
+| `days` | integer | Optional | Number of recent days when dates are omitted. Defaults to 1. |
+| `cursor` | string | Optional | Copy `Next cursor` exactly to fetch the next page. It overrides dates and `days`. |
+
+**Returns:** Start time, end time, duration, and stage for each interval. Manual entries are marked. Stages include `awake`, `light`, `deep`, and `rem`. Other recorded states can include `off`, `active`, and `unclear`.
+
+**Limits and notes**
+
+- Dates refer to wake-up days in the COROS account time zone. Use today for last night’s sleep. Each page covers up to 7 wake-up days.
+
 <a id="querysleephrv"></a>
 
 ### `querySleepHrv`
@@ -291,83 +445,26 @@ View heart rate variability (HRV) during sleep and its COROS assessment.
 - Recent-days queries cover up to 7 days. Explicit dates take priority over `days`.
 - Dates are wake-up dates in the COROS account timezone; last night corresponds to today. Use the returned COROS assessment for the daily value and evaluation.
 
-<a id="queryavgheartrate"></a>
-
-### `queryAvgHeartRate`
-
-Query daily average heart rate and trends.
-
-**Main parameters**
-
-| Parameter | Type | Requirement | Description |
-|---|---|---|---|
-| `startDate` | string | Optional | Start date in yyyyMMdd format; when only endDate is supplied, query that date. |
-| `endDate` | string | Optional | End date in yyyyMMdd format; defaults to startDate. If both dates are omitted, use days. |
-| `days` | integer | Optional | Number of recent days to query; defaults to 7. |
-
-**Returns:** Average heart rate for each day in the query range, in bpm.
-
-**Limits and notes**
-
-- Explicit dates take priority over `days`; a single date queries that day. Dates use the COROS account timezone.
-
-<a id="queryrestingheartrate"></a>
-
-### `queryRestingHeartRate`
-
-Query resting heart rate for recent days.
-
-**Main parameters**
-
-| Parameter | Type | Requirement | Description |
-|---|---|---|---|
-| `days` | integer | Optional | Number of recent days to query; defaults to 7. |
-
-**Returns:** Resting heart rate for each recent day, in bpm.
-
-**Limits and notes**
-
-- Queries use a recent-days window; explicit start/end dates are not supported.
-
-<a id="querystresslevel"></a>
-
-### `queryStressLevel`
-
-Query daily average stress trends.
-
-**Main parameters**
-
-| Parameter | Type | Requirement | Description |
-|---|---|---|---|
-| `days` | integer | Optional | Number of recent days to query; defaults to 7. |
-
-**Returns:** Average stress for each recent day.
-
-**Limits and notes**
-
-- This tool returns daily averages. Use `queryStressTimeSeries` for changes within a day.
-
 <a id="queryhealthchecktimeseries"></a>
 
 ### `queryHealthCheckTimeSeries`
 
-Find the latest available complete wellness check.
+Find all complete wellness checks in a date range, including multiple checks on the same day.
 
 **Main parameters**
 
 | Parameter | Type | Requirement | Description |
 |---|---|---|---|
-| `startDate` | string | Optional | Start date in yyyyMMdd format; if only endDate is provided, query that day. |
-| `endDate` | string | Optional | End date in yyyyMMdd format; defaults to startDate. If both dates are omitted, use days. |
-| `days` | integer | Optional | Number of recent days; default 7, maximum 7. Ignored when dates are specified. |
+| `startDate` | string | Optional | Start date in yyyyMMdd format. A single date queries that day. |
+| `endDate` | string | Optional | End date in yyyyMMdd format. Explicit dates take priority over `days`. |
+| `days` | integer | Optional | Number of recent days. Defaults to 7, with a maximum of 7. |
 
-**Returns:** The measurement time and available heart rate, HRV, stress, respiration rate, and SpO2 data from the latest complete check.
+**Returns:** Measurement time, heart rate, heart rate variability (HRV), stress, respiratory rate, and blood oxygen saturation for each check.
 
 **Limits and notes**
 
-- Recent-days queries cover up to 7 days. Explicit dates take priority over `days`.
-- One call returns the latest complete check, not all checks. Use the measurement date shown in the result.
-- If a recent-days query finds no complete check within the window, it may return the latest complete check from an earlier date and indicate this in the result. Explicit date queries only return data within the selected range.
+- Explicit dates cover up to 31 days inclusive in the COROS account time zone. Results stay within that range.
+- If a recent-days query finds no complete checks, it may return the latest complete check from an earlier date, labeled as a historical result.
 
 <a id="querystresstimeseries"></a>
 
@@ -389,22 +486,6 @@ View stress changes over time for the selected dates.
 
 - Each query covers up to 7 days, whether using dates or recent days. Explicit dates take priority over `days`.
 
-<a id="queryrecoverystatus"></a>
-
-### `queryRecoveryStatus`
-
-Query the current recovery level.
-
-**Main parameters**
-
-No parameters.
-
-**Returns:** Current recovery percentage, recovery level, and estimated time to full recovery.
-
-**Limits and notes**
-
-- Only current status is available; historical recovery curves are not provided.
-
 <a id="querymenstruationcycles"></a>
 
 ### `queryMenstruationCycles`
@@ -425,30 +506,33 @@ Query menstrual status, phases, cycle ranges, and notes.
 ## Training plans and workouts
 
 <a id="queryfitnessassessmentoverview"></a>
-
-### `queryFitnessAssessmentOverview`
-
-View current fitness and running ability assessments.
-
-**Main parameters**
-
-No parameters.
-
-**Returns:** Available assessments such as VO2max, running level, threshold pace, and predicted race times.
-
 <a id="querytrainingloadassessment"></a>
+<a id="queryrecoverystatus"></a>
+<a id="queryevolab"></a>
 
-### `queryTrainingLoadAssessment`
+### `queryEvoLab`
 
-Review whether recent training load is appropriate.
+Check current fitness and recovery, review changes over time, or assess recent training load.
 
 **Main parameters**
 
 | Parameter | Type | Requirement | Description |
 |---|---|---|---|
-| `days` | integer | Optional | Number of recent days to query; defaults to 7. |
+| `section` | string | Optional | Select `overview` (default) for fitness, `recovery` for recovery status, or `trainingLoad` for training load. |
+| `startDate` | string | Optional | Start date in yyyyMMdd format. A single date queries that day. |
+| `endDate` | string | Optional | End date in yyyyMMdd format. Explicit dates take priority over `days`. |
+| `days` | integer | Optional | Number of recent days. For `trainingLoad`, the default is 7. |
 
-**Returns:** Recent training load, changes in load, and related assessments.
+**Returns:**
+
+- `overview` gives current VO₂ max, running level, threshold pace and heart rate, and race predictions. Historical queries return daily fitness and training load metrics.
+- `recovery` gives the current recovery percentage, recovery level, and estimated time to full recovery. Historical queries return daily recovery percentages.
+- `trainingLoad` gives recent load assessments, short- and long-term load, and the load ratio.
+
+**Limits and notes**
+
+- For `overview` and `recovery`, omit dates and `days` to get current values. Supply dates or `days` for up to 366 days of history, inclusive, in the COROS account time zone.
+- For `trainingLoad`, use only `days` to set the time range. The tool rejects `startDate` and `endDate` for this option.
 
 <a id="querytrainingschedule"></a>
 
@@ -719,7 +803,26 @@ Edit a supported workout scheduled separately on a date.
 
 <a id="routes"></a>
 
-## Routes
+## Routes and map markers
+
+<a id="queryroutes"></a>
+
+### `queryRoutes`
+
+Omit both parameters to list recently saved routes. Pass a `routeId` from the list to download that route as a GPX file.
+
+**Main parameters**
+
+| Parameter | Type | Requirement | Description |
+|---|---|---|---|
+| `cursor` | string / integer | Optional | Pass the previous page’s `Next cursor` unchanged to list older routes. |
+| `routeId` | string / integer | Optional | ID of the route to download, taken from the route list. |
+
+**Returns:** Routes are listed newest first with their names, IDs, sport types, distances, elevation gain and loss, and creation dates. A request with `routeId` returns a GPX attachment and a download link.
+
+**Limits and notes**
+
+- Use `cursor` and `routeId` separately. Pass them as strings to preserve long numeric IDs.
 
 <a id="uploadroutefile"></a>
 
@@ -745,6 +848,24 @@ Import a GPX or KML route file into the COROS app for later syncing to a watch f
 - After import, sync the route to your watch through the COROS app. This tool does not sync directly to the watch.
 - The same file cannot be uploaded again while its route remains in the app or is still being processed. It can be imported again after the existing route is deleted in the app.
 - File size and upload limits apply; follow the returned guidance if a limit is exceeded.
+
+<a id="querymapmarkers"></a>
+
+### `queryMapMarkers`
+
+View all saved COROS map markers or only your favorites.
+
+**Main parameters**
+
+| Parameter | Type | Requirement | Description |
+|---|---|---|---|
+| `favoritesOnly` | boolean | Optional | Set to `true` for favorites only. Set to `false` or omit to return all markers. |
+
+**Returns:** Marker names, types, coordinates, elevation, favorite status, and creation dates. Water conditions can include depth, water color, and temperature.
+
+**Limits and notes**
+
+- For markers recorded during a specific activity, use [`queryActivityMarkers`](#queryactivitymarkers).
 
 <a id="profile"></a>
 
@@ -773,3 +894,26 @@ View COROS devices bound to the currently authorized account.
 No parameters.
 
 **Returns:** COROS devices linked to the account and information such as their names.
+
+<a id="feedback"></a>
+
+## Feedback
+
+<a id="submitfeedback"></a>
+
+### `submitFeedback`
+
+Send a problem report or a product suggestion to COROS.
+
+**Main parameters**
+
+| Parameter | Type | Requirement | Description |
+|---|---|---|---|
+| `feedbackType` | integer | Required | Use `1` for a problem report or `2` for a product suggestion. |
+| `description` | string | Required | The user’s original feedback, unchanged. |
+
+**Returns:** A feedback ID confirms submission. The COROS team reviews the feedback after submission.
+
+**Limits and notes**
+
+- Submitting identical feedback again from the same account within a short period returns the original feedback ID.
