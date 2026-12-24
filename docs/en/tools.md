@@ -189,7 +189,7 @@ Query data for a selected time window within one activity, such as the last five
 
 ### `queryActivityMarkers`
 
-Find markers recorded during a specific activity.
+View markers recorded during a specific activity, including photos and videos taken along the way, typed notes, and notes saved from voice transcriptions. Use these markers to review an activity, put together a travel journal, or visualize your track.
 
 **Main parameters**
 
@@ -197,11 +197,24 @@ Find markers recorded during a specific activity.
 |---|---|---|---|
 | `labelId` | string | Required | Activity ID from `querySportRecords`. |
 
-**Returns:** Marker times in the COROS account time zone, names, types, locations, coordinates, elevation, notes, and associated activity legs, where available.
+**Returns**
+
+| Category | Details |
+|---|---|
+| Marker details | Time, name, type, and activity leg |
+| Location | Latitude, longitude, elevation, city, and full address |
+| Notes | Typed notes and notes saved from voice transcriptions |
+| Media | Download links for photos and videos attached to the marker. Each marker can have multiple attachments. |
+| Water conditions | Water depth, color, temperature, sample count, and cast distance |
+| Catch details | Fish species, length, and weight |
 
 **Limits and notes**
 
-- For markers saved on the map, use [`queryMapMarkers`](#querymapmarkers).
+- Marker times use your COROS account time zone.
+- The information returned depends on what you recorded for each marker.
+- Signed download links for photos and videos expire 48 hours after they're issued. Run the query again to get new links.
+- This tool does not currently provide the original audio recordings.
+- To view all markers saved on the map, use [`queryMapMarkers`](#querymapmarkers).
 
 <a id="querypersonalrecords"></a>
 
@@ -853,7 +866,7 @@ Import a GPX or KML route file into the COROS app for later syncing to a watch f
 
 ### `queryMapMarkers`
 
-View all saved COROS map markers or only your favorites.
+View all saved COROS map markers or only your favorites, along with their photos, videos, notes, and linked activities.
 
 **Main parameters**
 
@@ -861,10 +874,24 @@ View all saved COROS map markers or only your favorites.
 |---|---|---|---|
 | `favoritesOnly` | boolean | Optional | Set to `true` for favorites only. Set to `false` or omit to return all markers. |
 
-**Returns:** Marker names, types, coordinates, elevation, favorite status, and creation dates. Water conditions can include depth, water color, and temperature.
+**Returns**
+
+| Category | Details |
+|---|---|
+| Marker details | Name, type, favorite status, and creation date |
+| Location | Latitude, longitude, elevation, city, and full address |
+| Notes | Typed notes and notes saved from voice transcriptions |
+| Media | Download links for photos and videos attached to the marker. Each marker can have multiple attachments. |
+| Linked activity | Activity ID (`labelId`), sport type, and activity name |
+| Water conditions | Water depth, color, and temperature |
 
 **Limits and notes**
 
+- Markers saved during an outdoor activity appear here once the activity ends and syncs successfully. You don't need to mark them as favorites.
+- The information returned depends on what you recorded for each marker.
+- Signed download links for photos and videos expire 48 hours after they're issued. Run the query again to get new links.
+- This tool does not currently provide the original audio recordings.
+- Use the linked activity's `labelId` to look up the activity record.
 - For markers recorded during a specific activity, use [`queryActivityMarkers`](#queryactivitymarkers).
 
 <a id="profile"></a>
