@@ -1,4 +1,4 @@
-[English](README.md)｜中文｜[接入指南](docs/zh/getting-started.md)｜[工具参考](docs/zh/tools.md)｜[常见问题](docs/zh/faq.md)｜[更新日志](changelog/CHANGELOG.zh.md)
+[English](README.md)｜中文｜[接入指南](docs/zh/getting-started.md)｜[工具参考](docs/zh/tools.md)｜[常见问题](docs/zh/faq.md)｜[开发者指南](docs/zh/developers.md)｜[更新日志](changelog/CHANGELOG.zh.md)
 
 # COROS MCP
 
